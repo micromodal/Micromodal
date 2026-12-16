@@ -130,11 +130,12 @@ describe('Layered Modals', function () {
 
 /**
  * Regression tests for disableScroll with nested modals.
- * Closing an inner modal should not re-enable scrolling while an outer modal is still open.
+ * Closing an inner modal should not re-enable scrolling while an outer modal still requests a lock.
  */
 describe('Scroll lock with nested modals', function () {
 
-  before(() => {
+  beforeEach(() => {
+    cy.visit('/layered.html')
     cy.window().then(win => {
       win.MicroModal.config('modal-1', { disableScroll: true })
       win.MicroModal.config('modal-2', { disableScroll: true })
@@ -150,6 +151,21 @@ describe('Scroll lock with nested modals', function () {
   it('should lock scroll when a modal opens and unlock when it closes', () => {
     cy.get('[data-micromodal-trigger="modal-1"]').first().click()
     checkOverflow('hidden')
+    cy.get('#modal-1 .modal__close').click()
+    checkOverflow('')
+  })
+
+  it('should release the scroll lock when only the inner modal disables scrolling', () => {
+    cy.window().then(win => win.MicroModal.config('modal-1', { disableScroll: false }))
+    cy.get('[data-micromodal-trigger="modal-1"]').first().click()
+    checkOverflow('')
+    cy.get('#trigger-2').click()
+    checkOverflow('hidden')
+    cy.get('#modal-2 .modal__close').click()
+    checkOverflow('')
+    cy.window().then(win => {
+      expect(win.document.body.style.touchAction).to.equal('')
+    })
     cy.get('#modal-1 .modal__close').click()
     checkOverflow('')
   })

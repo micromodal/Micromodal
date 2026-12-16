@@ -138,7 +138,7 @@ const MicroModal = (() => {
 
     toggleScrolling (value) {
       if (!this.config.disableScroll) return
-      const shouldLock = !value || activeModals.length > 0
+      const shouldLock = !value || activeModals.some(id => allModals[id].config.disableScroll)
       document.body.style.overflow = shouldLock ? 'hidden' : ''
       document.body.style.touchAction = shouldLock ? 'none' : '' // for mobile scrolling
     }
