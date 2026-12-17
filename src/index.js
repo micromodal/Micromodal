@@ -43,6 +43,8 @@ const MicroModal = (() => {
       // Save a reference of the modal
       this.modal = typeof targetModal === 'string' ? document.getElementById(targetModal) : targetModal
       this.modalId = null
+      this.isClosing = false
+      this.pendingCloseHandler = null
 
       if (this.modal === null) {
         if (debugMode === true) validateModalPresence(targetModal, debugMode, false)
@@ -87,7 +89,15 @@ const MicroModal = (() => {
     }
 
     showModal (event = null) {
-      if (this.modal.classList.contains(this.config.openClass)) return // guard against multiple calls
+      if (this.modal.classList.contains(this.config.openClass) && !this.isClosing) return // guard against multiple calls
+
+      // Reopening while the close animation is still pending: cancel the
+      // scheduled removal of the open class so the modal stays open.
+      if (this.isClosing) {
+        this.modal.removeEventListener('animationend', this.pendingCloseHandler)
+        this.pendingCloseHandler = null
+        this.isClosing = false
+      }
 
       this.removeEventListeners() // clear events in case previous modal wasn't closed
 
@@ -112,7 +122,7 @@ const MicroModal = (() => {
     closeModal (event = null) {
       const modal = this.modal
       const openClass = this.config.openClass // <- old school ftw
-      if (!modal.classList.contains(openClass)) return // guard for animationend being called twice
+      if (!modal.classList.contains(openClass) || this.isClosing) return // guard for animationend being called twice
 
       // remove from activeModals if present
       const idx = activeModals.indexOf(this.modalId)
@@ -128,9 +138,13 @@ const MicroModal = (() => {
       this.config.onClose(this.modal, this.activeElement, event)
 
       if (this.config.awaitCloseAnimation) {
-        this.modal.addEventListener('animationend', function () {
+        this.isClosing = true
+        this.pendingCloseHandler = () => {
+          this.isClosing = false
+          this.pendingCloseHandler = null
           modal.classList.remove(openClass)
-        }, { once: true })
+        }
+        this.modal.addEventListener('animationend', this.pendingCloseHandler, { once: true })
       } else {
         modal.classList.remove(openClass)
       }

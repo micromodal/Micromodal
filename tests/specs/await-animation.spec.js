@@ -25,4 +25,26 @@ describe('Await Open Animation', function () {
     cy.get('#modal-1 .modal__close').click()
   })
 
+  /**
+   * Regression test: reopening while the close animation is still pending
+   * (awaitCloseAnimation) must not be swallowed by the "already open" guard,
+   * and the pending animationend handler must not remove the open class
+   * from the reopened modal.
+   */
+  it('should stay open when reopened during the close animation', () => {
+    cy.get('#trigger').click()
+    cy.get('#modal-1').should('have.class', 'open')
+    cy.get('#modal-1 .modal__close').click()
+    // Reopen immediately, before the close animation ends
+    cy.get('#trigger').click()
+    // Wait past the close animation duration
+    cy.wait(600)
+    cy.get('#modal-1').should('have.class', 'open')
+    cy.get('#modal-1').should('have.attr', 'aria-hidden', 'false')
+    cy.get('#modal-1 .modal__overlay').should('be.visible')
+    cy.get('#modal-1 .modal__close').click()
+    cy.wait(600)
+    cy.get('#modal-1').should('not.have.class', 'open')
+  })
+
 })
